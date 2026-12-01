@@ -40,6 +40,10 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline
 .btn.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .btn:disabled{opacity:.5;cursor:default}
 .tips{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.vehgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.veh{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 8px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;font-size:.86rem;min-height:44px}
+.veh img{width:100%;aspect-ratio:16/10;object-fit:contain;filter:drop-shadow(0 0 .6px #000)}
+.veh[aria-checked="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--card));box-shadow:0 0 0 2px var(--accent) inset}
 .shotlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .shotlist li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .shotlist li:first-child{border-top:0}
@@ -157,6 +161,12 @@ svg.pos{flex:none;width:66px;height:87px;background:#000a;border-radius:10px;pad
     <label for="phone">Your phone number
       <input type="tel" id="phone" inputmode="tel" autocomplete="tel" placeholder="e.g. 097 1234567">
     </label>
+  </section>
+
+  <section class="card" id="vehCard">
+    <h2>Your vehicle</h2>
+    <p class="note" id="vehNote">Choose the type closest to your vehicle. The guide outlines will match it.</p>
+    <div class="vehgrid" id="vehGrid" role="radiogroup" aria-label="Vehicle type"></div>
   </section>
 
   <section class="card">
@@ -287,7 +297,7 @@ const AROUND = [
     tip:'Walk to the front left corner, about 3 metres away. The front and the whole left side must show together.',
     dos:['Front and left side both visible','Whole car inside the outline'], donts:['Standing too close']},
   {id:'left', label:'Left side', guide:'left', pos:'left', land:true,
-    tip:'Stand level with the middle of the left side, about 3 metres away. Front of the car on your left.',
+    tip:'Stand level with the middle of the left side, about 3 metres away. Front of the vehicle on your left.',
     dos:['Both wheels and all doors visible'], donts:['Cars or people blocking the view']},
   {id:'rear-left', label:'Back left corner', guide:'rearLeft', pos:'rearLeft', land:true,
     tip:'Walk to the back left corner, about 3 metres away. The back and the left side must show together.',
@@ -299,7 +309,7 @@ const AROUND = [
     tip:'Walk to the back right corner, about 3 metres away. The back and the right side must show together.',
     dos:['Back and right side both visible'], donts:['Standing too close']},
   {id:'right', label:'Right side', guide:'right', pos:'right', land:true,
-    tip:'Stand level with the middle of the right side, about 3 metres away. Front of the car on your right.',
+    tip:'Stand level with the middle of the right side, about 3 metres away. Front of the vehicle on your right.',
     dos:['Both wheels and all doors visible'], donts:['Cars or people blocking the view']},
   {id:'front-right', label:'Front right corner', guide:'frontRight', pos:'frontRight', land:true,
     tip:'Walk to the front right corner, about 3 metres away. The front and the right side must show together.',
@@ -351,15 +361,43 @@ const SHOTS = {
   ]
 };
 
+// what changes per vehicle type: label/tip overrides, and shots that don't apply
+const VEH_SHOT = {
+  hatch: { boot: { label: 'Boot (tailgate open)', tip: 'Open the tailgate and photograph the boot from behind the car. Show the spare wheel if you can.' } },
+  suv: { boot: { label: 'Boot (tailgate open)', tip: 'Open the tailgate and photograph the load space from behind the vehicle.' } },
+  pickup: {
+    boot: { label: 'Load bed', tip: 'Stand behind the bakkie, a little to one side, and show the whole load bed and the tailgate.',
+            dos: ['Whole load bed floor, sides and tailgate visible'], donts: ['Climbing into the load bed'] },
+    'rear-seats': { tip: 'Open a back door of the double cab wide and show the whole back seat.' } },
+  minibus: {
+    boot: { label: 'Back door open', tip: 'Open the back door and photograph the luggage space from behind the minibus.',
+            dos: ['Whole luggage space visible'], donts: ['Bags covering the floor'] },
+    'rear-seats': { label: 'Passenger seats', tip: 'Open the sliding door wide and show the passenger seat rows.', dos: ['All seat rows visible'] } }
+};
+const VEH_SKIP = { minibus: ['engine'] };
+function baseShots() {
+  const v = job.veh || 'sedan', skip = VEH_SKIP[v] || [], o = VEH_SHOT[v] || {};
+  return SHOTS[job.type].filter(s => !skip.includes(s.id)).map(s => o[s.id] ? { ...s, ...o[s.id] } : s);
+}
+
 /* ======================= GUIDE OUTLINES (viewBox 160×100) ======================= */
 const corners = (x1, y1, x2, y2, l = 8) => `<path class="g gd" d="M${x1} ${y1 + l} V${y1} H${x1 + l} M${x2 - l} ${y1} H${x2} V${y1 + l} M${x2} ${y2 - l} V${y2} H${x2 - l} M${x1 + l} ${y2} H${x1} V${y2 - l}"/>`;
 const lbl = (x, y, t) => `<text x="${x}" y="${y}" text-anchor="middle">${t}</text>`;
 // Car outlines are line drawings rendered from a 3D sedan model (dev/carmodel.html), one per standing position.
 const CAR_VIEWS = ['front', 'frontLeft', 'left', 'rearLeft', 'rear', 'rearRight', 'right', 'frontRight'];
 // detail shots rendered the same way (guide key -> image name)
-const GUIDE_IMAGES = { ...Object.fromEntries(CAR_VIEWS.map(v => [v, v])), gauge: 'gauge', plate: 'vin', engine: 'engine', interior: 'interior', rearSeats: 'rearSeats', boot: 'boot', wide: 'scene' };
+// per-vehicle images are named <type>-<view>; the cabin details are shared by all types
+const VEH_IMAGES = { ...Object.fromEntries(CAR_VIEWS.map(v => [v, v])), boot: 'boot', engine: 'engine', wide: 'scene' };
+const SHARED_IMAGES = { gauge: 'gauge', plate: 'vin', interior: 'interior', rearSeats: 'rearSeats' };
+const VEHICLE_TYPES = [
+  { id: 'sedan', label: 'Saloon' }, { id: 'hatch', label: 'Hatchback' }, { id: 'suv', label: 'SUV' },
+  { id: 'pickup', label: 'Pickup (bakkie)' }, { id: 'minibus', label: 'Minibus' }];
+const imgOf = key => VEH_IMAGES[key] ? 'guides/' + (job.veh || 'sedan') + '-' + VEH_IMAGES[key] + '.webp' : SHARED_IMAGES[key] ? 'guides/' + SHARED_IMAGES[key] + '.webp' : null;
+function guideSvg(key) {
+  const src = imgOf(key);
+  return src ? `<image class="gi" href="${src}" x="0" y="0" width="160" height="100" preserveAspectRatio="xMidYMid meet"/>` : (GUIDES[key] || '');
+}
 const GUIDES = {
-  ...Object.fromEntries(Object.entries(GUIDE_IMAGES).map(([k, v]) => [k, `<image class="gi" href="guides/${v}.webp" x="0" y="0" width="160" height="100" preserveAspectRatio="xMidYMid meet"/>`])),
   damage: `<circle class="g" cx="80" cy="50" r="30"/><circle class="g2" cx="80" cy="50" r="2"/>
     <path class="g" d="M80 12 v10 M80 78 v10 M42 50 h10 M108 50 h10"/>` + lbl(80, 96, 'DAMAGE IN THE CIRCLE · FILL IT'),
   doc: `<rect class="g" x="48" y="6" width="64" height="88" rx="2"/>
@@ -390,7 +428,7 @@ function posMap(key) {
   const q = POS[key];
   if (!q) return '';
   const [px, py] = q.p;
-  return `<image href="guides/top.webp" x="16.5" y="13" width="17" height="40" preserveAspectRatio="none"/>
+  return `<image href="guides/${job.veh || 'sedan'}-top.webp" x="16.5" y="13" width="17" height="40" preserveAspectRatio="none"/>
 
     <path class="pm-det" d="M23 9.5 L25 7 L27 9.5"/>
     ${key === 'engine' ? '<path class="pm-det" d="M18 14 L18 4 M32 14 L32 4" stroke-dasharray="1.5 1.5"/>' : ''}
@@ -409,14 +447,15 @@ const job = {
   ref: (qs.get('ref') || '').slice(0, 40),
   type: qs.get('type') === 'claim' ? 'claim' : 'inspection',
   name: (qs.get('name') || '').slice(0, 60),
-  sig: qs.get('sig') || ''
+  sig: qs.get('sig') || '',
+  veh: ['sedan', 'hatch', 'suv', 'pickup', 'minibus'].includes(qs.get('veh')) ? qs.get('veh') : ''
 };
 const demo = !CONFIG.backend;
 if (demo && !job.ref) { job.ref = 'DEMO-' + new Date().toISOString().slice(2, 10).replace(/-/g, ''); job.name = job.name || 'Demo client'; }
 const linkOk = demo || (job.ref && job.sig);
 const KEY = 'pg:' + job.ref.toLowerCase() + ':' + job.type;
 
-let plan = SHOTS[job.type].map(s => ({...s, n: 1, key: s.id + '#1'}));
+let plan = baseShots().map(s => ({...s, n: 1, key: s.id + '#1'}));
 let shots = {};          // key -> {blob, url, meta, sent}
 let idx = 0;             // position in plan
 let stream = null, gps = null, gpsErr = null, watchId = null, noLocation = false, pending = null;
@@ -437,7 +476,7 @@ const db = (() => {
 })();
 
 async function persist() {
-  const data = { session, phone: $('phone').value, noLocation,
+  const data = { session, phone: $('phone').value, noLocation, veh: job.veh,
     plan: plan.map(p => ({id: p.id, n: p.n, key: p.key})),
     shots: Object.fromEntries(Object.entries(shots).map(([k, v]) => [k, {blob: v.blob, meta: v.meta, sent: v.sent}])) };
   await db.set(KEY, data);
@@ -447,7 +486,8 @@ async function restore() {
   if (!d || !d.shots || !Object.keys(d.shots).length) return false;
   session = d.session || session; noLocation = !!d.noLocation;
   if (d.phone) $('phone').value = d.phone;
-  const base = Object.fromEntries(SHOTS[job.type].map(s => [s.id, s]));
+  if (d.veh) job.veh = d.veh;
+  const base = Object.fromEntries(baseShots().map(s => [s.id, s]));
   plan = d.plan.filter(p => base[p.id]).map(p => ({...base[p.id], n: p.n, key: p.key}));
   for (const [k, v] of Object.entries(d.shots)) shots[k] = {...v, url: URL.createObjectURL(v.blob)};
   return true;
@@ -463,8 +503,20 @@ function renderStart() {
   $('startTitle').textContent = job.type === 'claim' ? 'Take photos for your claim' : 'Take your vehicle inspection photos';
   $('consent').textContent = 'When you press Start, your phone will ask to use the camera and your location. The location and time of each photo are recorded and sent with it to ' +
     (CONFIG.company === 'Vehicle Photo Guide' ? 'your insurer' : CONFIG.company) + '.' + (demo ? ' (Demo mode: nothing is sent.)' : '');
+  renderVehicles();
+  renderShotList();
+  if (!linkOk) {
+    $('badLink').hidden = false; $('startBtn').disabled = true;
+    if (!job.ref) {
+      $('badLinkTitle').textContent = 'Open this page from your personal link.';
+      $('badLinkText').textContent = 'Your insurer sends you a link by WhatsApp or SMS that includes your reference number. Tap that link to start. If you don’t have it, ask your insurer to send it.';
+      $('refCard').hidden = true; $('vehCard').hidden = true;
+    }
+  }
+}
+function renderShotList() {
   const ol = $('shotList'); ol.textContent = '';
-  SHOTS[job.type].forEach((s, i) => {
+  baseShots().forEach((s, i) => {
     const li = document.createElement('li');
     const n = document.createElement('span'); n.className = 'num'; n.textContent = i + 1;
     const t = document.createElement('span'); t.textContent = s.label;
@@ -472,14 +524,27 @@ function renderStart() {
     if (s.opt) { const o = document.createElement('span'); o.className = 'opt'; o.textContent = '(if needed)'; li.append(o); }
     ol.append(li);
   });
-  if (!linkOk) {
-    $('badLink').hidden = false; $('startBtn').disabled = true;
-    if (!job.ref) {
-      $('badLinkTitle').textContent = 'Open this page from your personal link.';
-      $('badLinkText').textContent = 'Your insurer sends you a link by WhatsApp or SMS that includes your reference number. Tap that link to start. If you don’t have it, ask your insurer to send it.';
-      $('refCard').hidden = true;
-    }
-  }
+}
+// vehicle picker: a side-view drawing of each type; locked once photos have been taken
+function renderVehicles() {
+  const g = $('vehGrid'); g.textContent = ''; $('vehNote').style.color = '';
+  const locked = Object.keys(shots).length > 0;
+  VEHICLE_TYPES.forEach(v => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'veh'; b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(job.veh === v.id)); b.disabled = locked && job.veh !== v.id;
+    const im = document.createElement('img'); im.src = 'guides/' + v.id + '-left.webp'; im.alt = '';
+    const t = document.createElement('span'); t.textContent = v.label;
+    b.append(im, t);
+    b.addEventListener('click', () => { if (locked) return; job.veh = v.id; plan = baseShots().map(s => ({...s, n: 1, key: s.id + '#1'}));
+      renderVehicles(); renderShotList(); preloadGuides(); $('vehNote').textContent = 'Outlines will show a ' + v.label.toLowerCase() + '.'; });
+    g.append(b);
+  });
+  $('vehNote').textContent = locked ? 'You have already taken photos, so the vehicle type can’t be changed.' : job.veh ? 'Outlines will show a ' + VEHICLE_TYPES.find(v => v.id === job.veh).label.toLowerCase() + '. Change it if this is wrong.' : 'Choose the type closest to your vehicle. The guide outlines will match it.';
+}
+function preloadGuides() {
+  if (!job.veh) return;
+  [...CAR_VIEWS, 'boot', 'engine', 'scene', 'top'].forEach(v => { const im = new Image(); im.src = 'guides/' + job.veh + '-' + v + '.webp'; });
+  Object.values(SHARED_IMAGES).forEach(v => { const im = new Image(); im.src = 'guides/' + v + '.webp'; });
 }
 
 function show(id) {
@@ -539,7 +604,7 @@ function renderStep() {
   $('camTitle').textContent = s.label + (s.n > 1 ? ' (' + s.n + ')' : '');
   $('camTip').textContent = s.tip;
   const g = $('guide');
-  g.innerHTML = GUIDES[s.guide] || '';
+  g.innerHTML = guideSvg(s.guide);
   g.style.transform = s.flip ? 'scaleX(-1)' : '';
   // keep labels readable when the drawing is mirrored: flip each one around its own anchor
   if (s.flip) g.querySelectorAll('text').forEach(t => t.setAttribute('transform', 'translate(' + 2 * +t.getAttribute('x') + ' 0) scale(-1 1)'));
@@ -731,7 +796,7 @@ function addAnother() {
   const s = plan[idx];
   const n = Math.max(...plan.filter(p => p.id === s.id).map(p => p.n)) + 1;
   let at = idx; while (at + 1 < plan.length && plan[at + 1].id === s.id) at++;
-  plan.splice(at + 1, 0, { ...SHOTS[job.type].find(b => b.id === s.id), n, key: s.id + '#' + n });
+  plan.splice(at + 1, 0, { ...baseShots().find(b => b.id === s.id), n, key: s.id + '#' + n });
   idx = at + 1; renderStep();
 }
 
@@ -787,7 +852,7 @@ async function sendAll() {
     for (const o of list) {
       (o.s.meta.flags || []).forEach(f => flags.add(flagKind(f)));
       if (o.s.sent) continue;
-      const body = { action: 'photo', ref: job.ref, type: job.type, sig: job.sig, client: job.name, phone: $('phone').value,
+      const body = { action: 'photo', ref: job.ref, type: job.type, vehicle: job.veh, sig: job.sig, client: job.name, phone: $('phone').value,
         session, index: o.i + 1, step: o.p.id + (o.p.n > 1 ? '-' + o.p.n : ''), label: o.p.label + (o.p.n > 1 ? ' (' + o.p.n + ')' : ''),
         lat: o.s.meta.lat, lng: o.s.meta.lng, acc: o.s.meta.acc, takenAt: o.s.meta.takenAt, source: o.s.meta.source,
         flags: (o.s.meta.flags || []).concat(o.s.meta.quality || []), sha256: o.s.meta.sha256,
@@ -798,7 +863,7 @@ async function sendAll() {
     }
     const points = list.map(o => [o.s.meta.lat, o.s.meta.lng]).filter(p => p[0] != null);
     if (noLocation) flags.add('Client continued without location');
-    const r = await post({ action: 'complete', ref: job.ref, type: job.type, sig: job.sig, client: job.name, phone: $('phone').value,
+    const r = await post({ action: 'complete', ref: job.ref, type: job.type, vehicle: job.veh, sig: job.sig, client: job.name, phone: $('phone').value,
       session, count: list.length, points, flags: [...flags].filter(Boolean) });
     if (!r.ok) throw new Error(r.error || 'The server did not confirm.');
     done++; bar();
@@ -879,7 +944,7 @@ function openTips() {
   $('tipSheetTitle').textContent = s.label;
   const how = document.createElement('div'); how.className = 'howto';
   how.innerHTML = (s.pos ? '<svg class="pos" viewBox="0 0 50 66">' + posMap(s.pos) + '</svg>' : '') +
-    '<svg class="big guide" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid meet"' + (s.flip ? ' style="transform:scaleX(-1)"' : '') + '>' + (GUIDES[s.guide] || '') + '</svg>';
+    '<svg class="big guide" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid meet"' + (s.flip ? ' style="transform:scaleX(-1)"' : '') + '>' + guideSvg(s.guide) + '</svg>';
   if (s.flip) how.querySelectorAll('.big text').forEach(t => t.setAttribute('transform', 'translate(' + 2 * +t.getAttribute('x') + ' 0) scale(-1 1)'));
   body.append(how);
   if (s.pos) { const k = document.createElement('p'); k.className = 'note'; k.style.color = '#fffc';
@@ -905,8 +970,12 @@ async function begin() {
 
 let hadSaved = false;
 $('startBtn').addEventListener('click', async () => {
+  if (hadSaved) {   // first tap only clears the saved photos, so the client can pick the vehicle again
+    await db.del(KEY); shots = {}; plan = baseShots().map(s => ({...s, n: 1, key: s.id + '#1'})); hadSaved = false;
+    $('resumeBtn').hidden = true; $('startBtn').className = 'btn'; $('startBtn').textContent = 'Start'; renderVehicles(); renderShotList(); return;
+  }
+  if (!job.veh) { $('vehNote').textContent = 'Choose your vehicle type first.'; $('vehNote').style.color = 'var(--bad)'; $('vehCard').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   enterFs();
-  if (hadSaved) { await db.del(KEY); shots = {}; plan = SHOTS[job.type].map(s => ({...s, n: 1, key: s.id + '#1'})); hadSaved = false; $('resumeBtn').hidden = true; }
   idx = 0; begin();
 });
 $('resumeBtn').addEventListener('click', () => { enterFs(); idx = Math.max(0, plan.findIndex(p => !shots[p.key] && !p.opt)); if (idx < 0 || plan.every(p => shots[p.key] || p.opt)) { renderReview(); show('vReview'); startGps(); } else begin(); });
@@ -928,8 +997,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopC
 
 renderStart();
 // load the outline drawings now so each step shows its outline straight away
-[...new Set(Object.values(GUIDE_IMAGES)), 'top'].forEach(v => { const im = new Image(); im.src = 'guides/' + v + '.webp'; });
-restore().then(had => { if (had && linkOk) { hadSaved = true; $('resumeBtn').hidden = false; $('resumeBtn').className = 'btn'; $('startBtn').className = 'btn secondary'; $('startBtn').textContent = 'Delete my photos and start again'; } });
+preloadGuides();
+restore().then(had => { renderVehicles(); renderShotList(); preloadGuides(); if (had && linkOk) { hadSaved = true; $('resumeBtn').hidden = false; $('resumeBtn').className = 'btn'; $('startBtn').className = 'btn secondary'; $('startBtn').textContent = 'Delete my photos and start again'; } });
 </script>
 </body>
 </html>

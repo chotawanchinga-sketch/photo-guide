@@ -81,6 +81,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline
 .guide .g{stroke-width:2.6px}
 .guide .g2{stroke-width:1.6px;opacity:.9}
 .guide .gd{stroke-dasharray:6 6;stroke-width:2px}
+.guide .gi{filter:drop-shadow(0 0 1.2px #000) drop-shadow(0 0 .6px #000)}
 .guide text{fill:var(--guide);font:700 4.2px var(--font);letter-spacing:.06px;paint-order:stroke;stroke:#000;stroke-width:.7px}
 .frame{position:absolute;pointer-events:none;border:2px solid #ffffffb0;border-radius:4px;box-shadow:0 0 0 200vmax #000000a6}
 .frame span{position:absolute;left:50%;top:-1.9em;transform:translateX(-50%);font-size:.78rem;font-weight:600;white-space:nowrap;opacity:.9}
@@ -282,25 +283,25 @@ const AROUND = [
   {id:'front', label:'Front', guide:'front', pos:'front', land:true,
     tip:'Stand about 3 metres straight in front. Fit the whole front inside the outline.',
     dos:['Both headlights, bumper and bonnet','Number plate readable'], donts:['Cutting off the wheels','Standing at an angle']},
-  {id:'front-left', label:'Front left corner', guide:'corner', pos:'frontLeft', land:true,
+  {id:'front-left', label:'Front left corner', guide:'frontLeft', pos:'frontLeft', land:true,
     tip:'Walk to the front left corner, about 3 metres away. The front and the whole left side must show together.',
     dos:['Front and left side both visible','Whole car inside the outline'], donts:['Standing too close']},
-  {id:'left', label:'Left side', guide:'side', pos:'left', land:true,
+  {id:'left', label:'Left side', guide:'left', pos:'left', land:true,
     tip:'Stand level with the middle of the left side, about 3 metres away. Front of the car on your left.',
     dos:['Both wheels and all doors visible'], donts:['Cars or people blocking the view']},
-  {id:'rear-left', label:'Back left corner', guide:'cornerRear', pos:'rearLeft', land:true, flip:true,
+  {id:'rear-left', label:'Back left corner', guide:'rearLeft', pos:'rearLeft', land:true,
     tip:'Walk to the back left corner, about 3 metres away. The back and the left side must show together.',
     dos:['Back and left side both visible'], donts:['Standing too close']},
   {id:'rear', label:'Back', guide:'rear', pos:'rear', land:true,
     tip:'Stand about 3 metres straight behind. The number plate must be readable.',
     dos:['Both tail lights, bumper and boot','Number plate readable'], donts:['Cutting off the plate']},
-  {id:'rear-right', label:'Back right corner', guide:'cornerRear', pos:'rearRight', land:true,
+  {id:'rear-right', label:'Back right corner', guide:'rearRight', pos:'rearRight', land:true,
     tip:'Walk to the back right corner, about 3 metres away. The back and the right side must show together.',
     dos:['Back and right side both visible'], donts:['Standing too close']},
-  {id:'right', label:'Right side', guide:'side', pos:'right', land:true, flip:true,
+  {id:'right', label:'Right side', guide:'right', pos:'right', land:true,
     tip:'Stand level with the middle of the right side, about 3 metres away. Front of the car on your right.',
     dos:['Both wheels and all doors visible'], donts:['Cars or people blocking the view']},
-  {id:'front-right', label:'Front right corner', guide:'corner', pos:'frontRight', land:true, flip:true,
+  {id:'front-right', label:'Front right corner', guide:'frontRight', pos:'frontRight', land:true,
     tip:'Walk to the front right corner, about 3 metres away. The front and the right side must show together.',
     dos:['Front and right side both visible'], donts:['Standing too close']}
 ];
@@ -334,7 +335,7 @@ const SHOTS = {
       tip:'If the vehicle is still where it happened, step back and show the road, the vehicle and any landmark.',
       dos:['Road, vehicle and a landmark or sign'], donts:['Standing in traffic — stay safe']},
     ...AROUND,
-    {id:'damage-wide', label:'Damage from 2–3 metres', guide:'corner', pos:'mid', land:true,
+    {id:'damage-wide', label:'Damage from 2–3 metres', guide:'frontLeft', pos:'mid', land:true,
       tip:'Step back so the damaged area and the panels around it are in the frame.',
       dos:['Damage plus the surrounding panels','One wheel or light in frame for scale'], donts:['Only a close-up — we need to see where it is']},
     {id:'damage-close', label:'Damage close up', guide:'damage', pos:'close', repeat:true,
@@ -353,70 +354,10 @@ const SHOTS = {
 /* ======================= GUIDE OUTLINES (viewBox 160×100) ======================= */
 const corners = (x1, y1, x2, y2, l = 8) => `<path class="g gd" d="M${x1} ${y1 + l} V${y1} H${x1 + l} M${x2 - l} ${y1} H${x2} V${y1 + l} M${x2} ${y2 - l} V${y2} H${x2 - l} M${x1 + l} ${y2} H${x1} V${y2 - l}"/>`;
 const lbl = (x, y, t) => `<text x="${x}" y="${y}" text-anchor="middle">${t}</text>`;
-const wheel = (cx, cy, rx, ry) => `<ellipse class="g" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/><ellipse class="g2" cx="${cx}" cy="${cy}" rx="${(rx * .55).toFixed(1)}" ry="${(ry * .55).toFixed(1)}"/><ellipse class="g2" cx="${cx}" cy="${cy}" rx="${(rx * .15).toFixed(1)}" ry="${(ry * .15).toFixed(1)}"/>`;
-// Sedan line drawings. Corner views: the near end of the car is on the left; mirror them for the other corners.
-const CAR = {
-  front: `
-    <path class="g" d="M50 50 C40 51 35 54 34 60 L34 74 C34 77 36 78 39 78 L121 78 C124 78 126 77 126 74 L126 60 C125 54 120 51 110 50"/>
-    <path class="g" d="M50 50 L58 34 C62 28 98 28 102 34 L110 50"/>
-    <path class="g2" d="M60 35 C65 31 95 31 100 35 L107 49 C90 47.5 70 47.5 53 49 Z"/>
-    <path class="g2" d="M50 50 C70 48.5 90 48.5 110 50 M44 55 C60 53.5 100 53.5 116 55"/>
-    <path class="g2" d="M51 46 C46 44 42 45 42 48 L49 50 M109 46 C114 44 118 45 118 48 L111 50"/>
-    <path class="g" d="M37 58 C44 57 52 58 58 60 L56 64 C49 64 41 63 37 62 Z M123 58 C116 57 108 58 102 60 L104 64 C111 64 119 63 123 62 Z"/>
-    <path class="g2" d="M62 61 C70 60 90 60 98 61 L96 66.5 C88 67.5 72 67.5 64 66.5 Z M64 63.8 H96"/>
-    <circle class="g2" cx="80" cy="63.8" r="1.4"/>
-    <ellipse class="g2" cx="42" cy="72" rx="3" ry="1.6"/><ellipse class="g2" cx="118" cy="72" rx="3" ry="1.6"/>
-    <rect class="g" x="69" y="70" width="22" height="6" rx="1"/>
-    <path class="g" d="M38 78 V84 Q38 85.5 39.5 85.5 H47.5 Q49 85.5 49 84 V78 M111 78 V84 Q111 85.5 112.5 85.5 H120.5 Q122 85.5 122 84 V78"/>
-    <path class="g gd" d="M18 88 H142"/>` + lbl(80, 75, 'PLATE'),
-  rear: `
-    <path class="g" d="M50 50 C40 51 35 54 34 60 L34 74 C34 77 36 78 39 78 L121 78 C124 78 126 77 126 74 L126 60 C125 54 120 51 110 50"/>
-    <path class="g" d="M50 50 L58 34 C62 28 98 28 102 34 L110 50"/>
-    <path class="g2" d="M60 35 C65 31 95 31 100 35 L106 47 C90 46 70 46 54 47 Z"/>
-    <path class="g2" d="M50 50 C70 48.5 90 48.5 110 50 M52 52.5 C70 51.5 90 51.5 108 52.5 M35 68 C60 70 100 70 125 68"/>
-    <path class="g2" d="M51 46 C46 44 42 45 42 48 L49 50 M109 46 C114 44 118 45 118 48 L111 50"/>
-    <path class="g" d="M35 55 C42 54.5 50 55 56 56 L54 61 C47 61 40 60.5 35 60 Z M125 55 C118 54.5 110 55 104 56 L106 61 C113 61 120 60.5 125 60 Z"/>
-    <rect class="g" x="68" y="58" width="24" height="7" rx="1"/>
-    <ellipse class="g2" cx="112" cy="74" rx="2.6" ry="1.3"/>
-    <path class="g" d="M38 78 V84 Q38 85.5 39.5 85.5 H47.5 Q49 85.5 49 84 V78 M111 78 V84 Q111 85.5 112.5 85.5 H120.5 Q122 85.5 122 84 V78"/>
-    <path class="g gd" d="M18 88 H142"/>` + lbl(80, 63, 'PLATE'),
-  side: `
-    <path class="g" d="M14 71 C12 66 12 61 15 57 C22 54 40 51 52 50 C60 44 68 36 78 33 C92 30 108 30 118 34 C126 39 132 45 136 48 C142 49 146 50 148 52 C150 56 150 64 148 70 L134 71 A11 11 0 0 0 111 71 L50 71 A11 11 0 0 0 27 71 Z"/>
-    <path class="g2" d="M57 50 C63 44 70 38.5 79 36 C92 33.5 106 33.5 115 36.5 C121 40 125 44.5 127 49 Z M93 34.2 L92 50"/>
-    <path class="g2" d="M16 58 C50 55.5 110 54.5 148 56 M52 51 C51 58 51 64 52 70 M92 50 V70 M121 50 C120.5 57 119 62 116 66 M51 69 H111"/>
-    <path class="g2" d="M68 55.5 h7 M104 55.5 h7"/>
-    <path class="g2" d="M54 48 C50 45 46 46 47 49 L53 50"/>
-    <path class="g" d="M15 57 C20 55 26 54 31 55 L29 59 C23 60 18 60 15 59 M148 52.5 C144 52.5 140 53 138 53.5 L139 57.5 H149"/>
-    ${wheel(38.5, 72, 9, 9)}${wheel(122.5, 72, 9, 9)}
-    <path class="g gd" d="M6 83 H154"/>` + lbl(28, 48, 'FRONT'),
-  cornerFront: `
-    <path class="g" d="M18 72 C17 66 18 61 21 58 C28 52 36 48 43 46 C48 40 54 35 60 32 C75 29 100 28 116 30 C124 33 130 37 134 40 C140 41 146 42 150 44 C152 48 152 56 150 62 L148 66 L135 67 A6.5 8.5 0 0 0 121.5 67.5 L74 73 A8 10 0 0 0 58 75 L54 80 C40 79 26 77 18 72 Z"/>
-    <path class="g2" d="M21 58 C32 59 44 60 53 60 C60 54 68 50 76 48 M43 46 C54 46.5 66 47 76 48 C80 42 84 37 88 33 M53 60 C54 68 55 74 54 80"/>
-    <path class="g2" d="M80 47 C84 41 88 36 92 34 L114 33 C120 35 126 38 130 41 C114 44 96 46 80 47 Z M106 33.5 L104 45"/>
-    <path class="g2" d="M54 62 C80 56 120 50 150 48 M78 49 C77 58 76 64 76 72 M104 46 L104 69 M86 55 h5 M112 52 h5"/>
-    <path class="g2" d="M78 46 C74 43 70 44 71 47 L77 48"/>
-    <path class="g" d="M22 61 C27 61 33 62 36 63 L35 66 C30 66 25 65 22 64 Z M42 63 L53 64 L60 59 L58 63 L53 67 L42 66 Z"/>
-    <path class="g2" d="M26 67.5 C32 68.5 38 69 42 69.5 L41 72.5 C36 72.5 31 72 26 71 Z"/>
-    <path class="g" d="M30 74 L41 75 L41 78 L30 77 Z"/>
-    ${wheel(66, 74, 7, 9)}${wheel(128, 66.5, 5, 7)}
-    <path class="g gd" d="M12 80 L54 85 L154 70"/>` + lbl(36, 52, 'FRONT'),
-  cornerRear: `
-    <path class="g" d="M18 70 C17 64 18 58 21 55 C27 50 34 47 40 45 C46 40 52 35 58 32 C74 29 98 28 112 30 C120 34 126 39 131 43 C138 45 145 47 150 50 C152 54 152 60 150 64 L148 66 L137 67 A6 8 0 0 0 125 67.5 L74 73 A8 10 0 0 0 58 75 L54 79 C40 78 26 76 18 70 Z"/>
-    <path class="g2" d="M21 55 C32 56 44 57 53 57 C60 52 66 49 72 47 M40 45 C50 45.5 62 46 72 47 C76 41 80 36 84 33 M53 57 C54 66 55 73 54 79"/>
-    <path class="g2" d="M78 46 C82 40 86 35 90 33.5 L110 32.5 C116 35 121 39 125 43 C110 44 94 45 78 46 Z M100 33 L101 45"/>
-    <path class="g2" d="M54 58 C80 54 120 50 150 52 M76 48 L76 71 M102 46 L103 69 M124 45 C122 52 122 58 124 62 M84 54 h5 M110 51 h5 M19 67 C30 70 44 72 54 73"/>
-    <path class="g2" d="M128 42 C132 39 136 40 135 43 L130 44"/>
-    <path class="g" d="M22 58 L32 59 L32 63 L22 62 Z M44 59 L53 60 L60 56 L59 60 L53 64 L44 63 Z"/>
-    <path class="g" d="M30 65 L42 66 L42 70 L30 69 Z"/>
-    ${wheel(66, 74, 7, 9)}${wheel(131, 66.5, 5, 7)}
-    <path class="g gd" d="M12 78 L54 84 L154 70"/>` + lbl(36, 50, 'BACK')
-};
+// Car outlines are line drawings rendered from a 3D sedan model (dev/carmodel.html), one per standing position.
+const CAR_VIEWS = ['front', 'frontLeft', 'left', 'rearLeft', 'rear', 'rearRight', 'right', 'frontRight'];
 const GUIDES = {
-  front: corners(22, 14, 138, 94) + CAR.front,
-  rear: corners(22, 14, 138, 94) + CAR.rear,
-  side: corners(4, 18, 156, 90) + CAR.side,
-  corner: corners(6, 18, 156, 92) + CAR.cornerFront,
-  cornerRear: corners(6, 18, 156, 92) + CAR.cornerRear,
+  ...Object.fromEntries(CAR_VIEWS.map(v => [v, `<image class="gi" href="guides/${v}.png" x="0" y="0" width="160" height="100" preserveAspectRatio="xMidYMid meet"/>`])),
   gauge: corners(26, 10, 134, 90) + `
     <path class="g2" d="M30 30 Q80 14 130 30 L130 80 L30 80 Z"/>
     <circle class="g" cx="62" cy="54" r="18"/><circle class="g" cx="100" cy="54" r="16"/>
@@ -487,8 +428,8 @@ function posMap(key) {
   const q = POS[key];
   if (!q) return '';
   const [px, py] = q.p;
-  return `<path class="pm-car" d="M22 14 Q25 12 28 14 L31 15 Q33 16 33 19 L33 48 Q33 52 29 52 L21 52 Q17 52 17 48 L17 19 Q17 16 19 15 Z"/>
-    <path class="pm-det" d="M19 24 Q25 21 31 24 M19 44 Q25 46 31 44 M16 23 h1.5 M32.5 23 h1.5"/>
+  return `<image href="guides/top.png" x="16.5" y="13" width="17" height="40" preserveAspectRatio="none"/>
+
     <path class="pm-det" d="M23 9.5 L25 7 L27 9.5"/>
     ${key === 'engine' ? '<path class="pm-det" d="M18 14 L18 4 M32 14 L32 4" stroke-dasharray="1.5 1.5"/>' : ''}
     ${key === 'door' ? '<path class="pm-det" d="M33 26 L40 22"/>' : ''}
@@ -1024,6 +965,8 @@ $('phone').addEventListener('change', persist);
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopCamera(); else if (!$('vCam').hidden && $('preview').hidden) openCamera(); });
 
 renderStart();
+// load the outline drawings now so each step shows its outline straight away
+[...CAR_VIEWS, 'top'].forEach(v => { const im = new Image(); im.src = 'guides/' + v + '.png'; });
 restore().then(had => { if (had && linkOk) { hadSaved = true; $('resumeBtn').hidden = false; $('resumeBtn').className = 'btn'; $('startBtn').className = 'btn secondary'; $('startBtn').textContent = 'Delete my photos and start again'; } });
 </script>
 </body>

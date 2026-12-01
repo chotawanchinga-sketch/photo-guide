@@ -318,8 +318,8 @@ const SHOTS = {
       tip:'Open the bonnet and photograph the whole engine from the front.',
       dos:['Whole engine bay visible'], donts:['Flash glare on the engine']},
     {id:'interior', label:'Front seats and dashboard', guide:'interior', pos:'door', land:true,
-      tip:'Open the driver door wide and show the seats, steering wheel and dashboard.',
-      dos:['Seats, steering and radio visible'], donts:['Dark photo — open the door wide']},
+      tip:'Open the front passenger door (left) wide. Photograph across the seats to the steering wheel and dashboard.',
+      dos:['Both front seats, steering wheel and dashboard visible'], donts:['Dark photo — open the door wide']},
     {id:'rear-seats', label:'Back seats', guide:'rearSeats', pos:'rearSeats', land:true,
       tip:'Open a back door wide and show the whole back seat.',
       dos:['Whole back seat and floor visible'], donts:['Dark photo — open the door wide']},
@@ -356,50 +356,12 @@ const corners = (x1, y1, x2, y2, l = 8) => `<path class="g gd" d="M${x1} ${y1 + 
 const lbl = (x, y, t) => `<text x="${x}" y="${y}" text-anchor="middle">${t}</text>`;
 // Car outlines are line drawings rendered from a 3D sedan model (dev/carmodel.html), one per standing position.
 const CAR_VIEWS = ['front', 'frontLeft', 'left', 'rearLeft', 'rear', 'rearRight', 'right', 'frontRight'];
+// detail shots rendered the same way (guide key -> image name)
+const GUIDE_IMAGES = { ...Object.fromEntries(CAR_VIEWS.map(v => [v, v])), gauge: 'gauge', plate: 'vin', engine: 'engine', interior: 'interior', rearSeats: 'rearSeats', boot: 'boot', wide: 'scene' };
 const GUIDES = {
-  ...Object.fromEntries(CAR_VIEWS.map(v => [v, `<image class="gi" href="guides/${v}.png" x="0" y="0" width="160" height="100" preserveAspectRatio="xMidYMid meet"/>`])),
-  gauge: corners(26, 10, 134, 90) + `
-    <path class="g2" d="M30 30 Q80 14 130 30 L130 80 L30 80 Z"/>
-    <circle class="g" cx="62" cy="54" r="18"/><circle class="g" cx="100" cy="54" r="16"/>
-    <path class="g2" d="M50 66 A18 18 0 0 1 76 40 M62 54 L72 44 M100 54 L92 46"/>
-    <rect class="g" x="53" y="60" width="18" height="6" rx="1"/>
-    <path class="g2" d="M40 36 h4 M118 36 h4 M78 30 h4"/>` + lbl(62, 79, 'MILEAGE') + lbl(80, 88, 'ENGINE ON · NO GLARE'),
-  plate: `<rect class="g" x="18" y="34" width="124" height="30" rx="3"/>
-    <path class="g gd" d="M18 28 v-6 h10 M142 28 v-6 h-10 M18 70 v6 h10 M142 70 v6 h-10"/>
-    <path class="g2" d="M26 49 h6 M35 49 h6 M44 49 h6 M53 49 h6 M62 49 h6 M71 49 h6 M80 49 h6 M89 49 h6 M98 49 h6 M107 49 h6 M116 49 h6 M125 49 h6"/>` +
-    lbl(80, 44, 'ALL 17 CHARACTERS IN THIS BOX') + lbl(80, 84, 'FILL THE BOX · HOLD STILL'),
-  engine: corners(14, 10, 146, 92) + `
-    <path class="g" d="M28 24 L132 24 L124 82 L36 82 Z"/>
-    <path class="g2" d="M22 24 L30 8 L130 8 L138 24"/>
-    <rect class="g" x="54" y="40" width="52" height="26" rx="3"/>
-    <path class="g2" d="M60 40 v-6 M72 40 v-6 M84 40 v-6 M96 40 v-6 M38 32 h12 v10 h-12 z M112 32 h12 v14 h-12 z"/>
-    <circle class="g2" cx="44" cy="70" r="5"/>` + lbl(80, 18, 'BONNET OPEN'),
-  interior: corners(10, 10, 150, 92) + `
-    <path class="g" d="M14 42 Q80 26 146 42 L146 52 Q80 40 14 52 Z"/>
-    <circle class="g" cx="104" cy="60" r="15"/><circle class="g2" cx="104" cy="60" r="4"/>
-    <path class="g2" d="M89 60 H100 M108 60 H119 M104 64 V75"/>
-    <rect class="g2" x="70" y="48" width="18" height="12" rx="1.5"/>
-    <path class="g" d="M20 92 L28 64 Q30 60 34 60 L50 60 Q54 60 54 64 L56 92 M96 92 L100 78 L130 78 L134 92"/>
-    <path class="g2" d="M30 60 L32 50 L50 50 L52 60"/>`,
+  ...Object.fromEntries(Object.entries(GUIDE_IMAGES).map(([k, v]) => [k, `<image class="gi" href="guides/${v}.webp" x="0" y="0" width="160" height="100" preserveAspectRatio="xMidYMid meet"/>`])),
   damage: `<circle class="g" cx="80" cy="50" r="30"/><circle class="g2" cx="80" cy="50" r="2"/>
     <path class="g" d="M80 12 v10 M80 78 v10 M42 50 h10 M108 50 h10"/>` + lbl(80, 96, 'DAMAGE IN THE CIRCLE · FILL IT'),
-  wide: corners(4, 8, 156, 94) + `
-    <path class="g2" d="M4 54 Q60 50 156 52"/>
-    <path class="g2" d="M40 94 L70 54 M120 94 L92 54 M80 94 V86 M80 80 V72 M80 66 V60"/>
-    <path class="g" d="M96 72 L96 66 Q97 62 102 61 L108 55 Q110 54 114 54 L126 54 Q129 54 131 56 L136 61 Q141 62 142 66 L142 72 Z"/>
-    <circle class="g" cx="104" cy="72" r="3"/><circle class="g" cx="134" cy="72" r="3"/>
-    <path class="g2" d="M22 54 V30 M18 30 h8 v6 h-8 z"/>` + lbl(80, 20, 'ROAD, VEHICLE AND A LANDMARK'),
-  rearSeats: corners(10, 10, 150, 92) + `
-    <path class="g" d="M22 90 L28 52 Q30 44 40 44 L120 44 Q130 44 132 52 L138 90"/>
-    <path class="g2" d="M80 44 V86 M26 70 C60 66 100 66 134 70 M30 86 H130"/>
-    <rect class="g" x="42" y="31" width="20" height="11" rx="4"/><rect class="g" x="98" y="31" width="20" height="11" rx="4"/>
-    <path class="g2" d="M50 42 V44 M54 42 V44 M106 42 V44 M110 42 V44"/>` + lbl(80, 22, 'WHOLE BACK SEAT'),
-  boot: corners(10, 6, 150, 94) + `
-    <path class="g2" d="M34 42 L44 12 C60 9 100 9 116 12 L126 42"/>
-    <path class="g" d="M30 44 C55 41 105 41 130 44 L124 80 C100 83 60 83 36 80 Z"/>
-    <path class="g2" d="M40 72 C65 74 95 74 120 72"/>
-    <ellipse class="g2" cx="80" cy="62" rx="16" ry="7"/><ellipse class="g2" cx="80" cy="62" rx="6" ry="2.6"/>
-    <path class="g2" d="M30 44 L22 46 L24 84 L36 80 M130 44 L138 46 L136 84 L124 80"/>` + lbl(80, 30, 'BOOT OPEN') + lbl(80, 90, 'SPARE WHEEL IF YOU CAN'),
   doc: `<rect class="g" x="48" y="6" width="64" height="88" rx="2"/>
     <path class="g2" d="M56 18 h48 M56 26 h48 M56 34 h48 M56 42 h48 M56 50 h30 M56 70 h20 M84 70 h20"/>` + lbl(80, 84, 'WHOLE PAGE, FLAT')
 };
@@ -420,7 +382,7 @@ const POS = {
   close:    { p: [10, 36], a: [17, 33], b: [17, 39] },
   far:      { p: [2, 2],   a: [33, 14], b: [17, 52], t: '5 m+' },
   driver:   { p: [29, 31], a: [25, 23], b: [33, 23] },
-  door:     { p: [42, 30], a: [20, 22], b: [20, 40] },
+  door:     { p: [8, 30],  a: [30, 22], b: [30, 40] },
   engine:   { p: [25, 4],  a: [19, 16], b: [31, 16] },
   vin:      { p: [25, 9],  a: [23, 19], b: [27, 19] }
 };
@@ -428,11 +390,11 @@ function posMap(key) {
   const q = POS[key];
   if (!q) return '';
   const [px, py] = q.p;
-  return `<image href="guides/top.png" x="16.5" y="13" width="17" height="40" preserveAspectRatio="none"/>
+  return `<image href="guides/top.webp" x="16.5" y="13" width="17" height="40" preserveAspectRatio="none"/>
 
     <path class="pm-det" d="M23 9.5 L25 7 L27 9.5"/>
     ${key === 'engine' ? '<path class="pm-det" d="M18 14 L18 4 M32 14 L32 4" stroke-dasharray="1.5 1.5"/>' : ''}
-    ${key === 'door' ? '<path class="pm-det" d="M33 26 L40 22"/>' : ''}
+    ${key === 'door' ? '<path class="pm-det" d="M17 26 L10 22"/>' : ''}
     ${key === 'rearSeats' ? '<path class="pm-det" d="M33 37 L40 34"/>' : ''}
     ${key === 'boot' ? '<path class="pm-det" d="M18 52 L18 60 M32 52 L32 60" stroke-dasharray="1.5 1.5"/>' : ''}
     <polygon class="pm-cone" points="${px},${py} ${q.a} ${q.b}"/>
@@ -966,7 +928,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopC
 
 renderStart();
 // load the outline drawings now so each step shows its outline straight away
-[...CAR_VIEWS, 'top'].forEach(v => { const im = new Image(); im.src = 'guides/' + v + '.png'; });
+[...new Set(Object.values(GUIDE_IMAGES)), 'top'].forEach(v => { const im = new Image(); im.src = 'guides/' + v + '.webp'; });
 restore().then(had => { if (had && linkOk) { hadSaved = true; $('resumeBtn').hidden = false; $('resumeBtn').className = 'btn'; $('startBtn').className = 'btn secondary'; $('startBtn').textContent = 'Delete my photos and start again'; } });
 </script>
 </body>

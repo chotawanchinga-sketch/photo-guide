@@ -114,7 +114,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline
   <p class="muted" id="startIntro">This page guides you through each photo, one at a time. It takes about 5 minutes.</p>
 
   <div class="alert bad" id="badLink" hidden>
-    <strong>This link is incomplete.</strong> Please ask your insurer to send you the link again.
+    <strong id="badLinkTitle">This link is incomplete.</strong> <span id="badLinkText">Please ask your insurer to send you the link again.</span>
   </div>
 
   <section class="card" id="refCard">
@@ -432,7 +432,14 @@ function renderStart() {
     if (s.opt) { const o = document.createElement('span'); o.className = 'opt'; o.textContent = '(if needed)'; li.append(o); }
     ol.append(li);
   });
-  if (!linkOk) { $('badLink').hidden = false; $('startBtn').disabled = true; }
+  if (!linkOk) {
+    $('badLink').hidden = false; $('startBtn').disabled = true;
+    if (!job.ref) {
+      $('badLinkTitle').textContent = 'Open this page from your personal link.';
+      $('badLinkText').textContent = 'Your insurer sends you a link by WhatsApp or SMS that includes your reference number. Tap that link to start. If you don’t have it, ask your insurer to send it.';
+      $('refCard').hidden = true;
+    }
+  }
 }
 
 function show(id) {
